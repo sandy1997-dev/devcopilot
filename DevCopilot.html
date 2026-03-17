@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevCopilot — Personal Interview AI</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#070810;--bg2:#0c0e18;--bg3:#111422;--bg4:#161a28;--bg5:#1c2133;
+  --b1:rgba(255,255,255,0.05);--b2:rgba(255,255,255,0.09);--b3:rgba(255,255,255,0.14);
+  --g:#00f5a0;--g2:#00c97c;--gd:rgba(0,245,160,0.07);--gd2:rgba(0,245,160,0.13);
+  --b:#5b9fff;--bd:rgba(91,159,255,0.1);
+  --a:#ffb84d;--ad:rgba(255,184,77,0.1);
+  --r:#ff5566;--rd:rgba(255,85,102,0.1);
+  --p:#c084fc;--pd:rgba(192,132,252,0.1);
+  --c:#22d3ee;--cd:rgba(34,211,238,0.1);
+  --t:#dde2ec;--t2:#7d8799;--t3:#404859;
+  --R:9px;--Rs:5px;
+  --fmono:'JetBrains Mono','Fira Code','Courier New',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t);font-family:'Segoe UI',system-ui,sans-serif;}
+
+/* ═══════════════════════════════════════ SETUP WIZARD ═══ */
+#wizard{
+  position:fixed;inset:0;background:rgba(5,6,14,0.97);z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+.wz{width:500px;max-width:94vw;max-height:90vh;overflow-y:auto;}
+.wz-step{display:none;}
+.wz-step.active{display:block;}
+.wz-logo{text-align:center;margin-bottom:28px;}
+.wz-logo-icon{width:52px;height:52px;background:var(--g);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.wz-logo-icon svg{width:26px;height:26px;}
+.wz-logo h1{font-size:24px;font-weight:700;letter-spacing:-0.5px;}
+.wz-logo h1 span{color:var(--g);}
+.wz-logo p{font-size:13px;color:var(--t2);margin-top:4px;}
+.wz-card{background:var(--bg2);border:1px solid var(--b2);border-radius:14px;padding:22px;}
+.wz-card h2{font-size:15px;font-weight:600;margin-bottom:4px;}
+.wz-card p{font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:16px;}
+.provider-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.prov-card{
+  padding:12px;border-radius:var(--R);border:1px solid var(--b2);
+  cursor:pointer;transition:all .15s;text-align:center;background:var(--bg3);
+}
+.prov-card:hover{border-color:var(--b3);}
+.prov-card.sel{border-color:var(--g);background:var(--gd2);}
+.prov-card .pname{font-size:13px;font-weight:600;margin-bottom:2px;}
+.prov-card .psub{font-size:10px;color:var(--t2);font-family:var(--fmono);}
+.prov-card.sel .pname{color:var(--g);}
+.model-grid{display:grid;gap:5px;margin-bottom:14px;}
+.model-opt{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px;border-radius:var(--Rs);border:1px solid var(--b1);
+  cursor:pointer;background:var(--bg3);transition:all .15s;
+}
+.model-opt:hover{border-color:var(--b2);}
+.model-opt.sel{border-color:var(--g);background:var(--gd);}
+.model-opt .mn{font-size:11px;font-family:var(--fmono);color:var(--t);}
+.model-opt .mt{font-size:10px;color:var(--t3);}
+.model-opt .mbest{font-size:9px;padding:2px 6px;border-radius:3px;background:var(--gd2);color:var(--g);}
+.lbl{font-size:11px;color:var(--t2);display:block;margin-bottom:4px;}
+.inp{
+  width:100%;background:var(--bg3);border:1px solid var(--b2);border-radius:var(--Rs);
+  color:var(--t);font-family:var(--fmono);font-size:12px;padding:9px 11px;outline:none;
+  transition:border .15s;
+}
+.inp:focus{border-color:var(--g);box-shadow:0 0 0 2px var(--gd);}
+.link-row{font-size:11px;color:var(--t2);margin-top:6px;display:flex;align-items:center;gap:4px;}
+.link-row a{color:var(--b);text-decoration:none;}
+.link-row a:hover{text-decoration:underline;}
+.wz-btn{
+  width:100%;padding:11px;background:var(--g);color:#000;border:none;
+  border-radius:var(--Rs);font-size:13px;font-weight:600;cursor:pointer;
+  transition:background .15s;margin-top:12px;font-family:inherit;
+}
+.wz-btn:hover{background:var(--g2);}
+.wz-btn.sec{background:var(--bg3);color:var(--t);border:1px solid var(--b2);}
+.wz-btn.sec:hover{background:var(--bg4);border-color:var(--b3);}
+.step-dots{display:flex;justify-content:center;gap:6px;margin-bottom:20px;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--bg4);}
+.dot.on{background:var(--g);}
+
+/* ═══════════════════════════════════════ PERMISSION BUTTONS ═══ */
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.perm-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:18px 12px;border-radius:var(--R);border:1px solid var(--b2);
+  background:var(--bg3);cursor:pointer;transition:all .2s;text-align:center;
+  position:relative;overflow:hidden;
+}
+.perm-btn:hover{border-color:var(--b3);background:var(--bg4);}
+.perm-btn.granted{border-color:var(--g);background:var(--gd);}
+.perm-btn.denied{border-color:var(--r);background:var(--rd);cursor:not-allowed;}
+.perm-btn.loading{border-color:var(--a);background:var(--ad);}
+.perm-icon{font-size:28px;}
+.perm-name{font-size:12px;font-weight:600;}
+.perm-desc{font-size:10px;color:var(--t2);line-height:1.4;}
+.perm-status{
+  position:absolute;top:8px;right:8px;font-size:9px;padding:2px 6px;
+  border-radius:3px;font-family:var(--fmono);font-weight:600;
+}
+.perm-btn.granted .perm-status{background:var(--gd2);color:var(--g);}
+.perm-btn.denied .perm-status{background:var(--rd);color:var(--r);}
+.perm-btn.loading .perm-status{background:var(--ad);color:var(--a);}
+.perm-btn:not(.granted):not(.denied):not(.loading) .perm-status{background:var(--bg5);color:var(--t3);}
+
+/* ═══════════════════════════════════════ PROFILE STEP ═══ */
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.prof-grid .full{grid-column:1/-1;}
+.prof-inp{
+  width:100%;background:var(--bg3);border:1px solid var(--b2);border-radius:var(--Rs);
+  color:var(--t);font-family:inherit;font-size:12px;padding:8px 10px;outline:none;transition:border .15s;
+}
+.prof-inp:focus{border-color:var(--g);box-shadow:0 0 0 2px var(--gd);}
+.prof-inp option{background:var(--bg3);}
+
+/* ═══════════════════════════════════════ MAIN APP ═══ */
+#app{display:none;height:100vh;flex-direction:column;}
+#app.show{display:flex;}
+
+/* TOP BAR */
+.topbar{
+  height:50px;display:flex;align-items:center;gap:0;
+  border-bottom:1px solid var(--b1);background:var(--bg2);flex-shrink:0;
+  padding:0 12px;
+}
+.tb-logo{display:flex;align-items:center;gap:7px;padding-right:16px;border-right:1px solid var(--b1);margin-right:12px;}
+.tb-logo-dot{width:24px;height:24px;background:var(--g);border-radius:6px;display:flex;align-items:center;justify-content:center;}
+.tb-logo-dot svg{width:13px;height:13px;}
+.tb-logo-name{font-size:14px;font-weight:700;letter-spacing:-0.3px;}
+.tb-logo-name span{color:var(--g);}
+
+/* BIG ACTION BUTTONS in topbar */
+.ctrl-btns{display:flex;align-items:center;gap:6px;margin-right:auto;}
+.ctrl-btn{
+  display:flex;align-items:center;gap:6px;padding:6px 12px;
+  border-radius:var(--Rs);border:1px solid var(--b2);background:var(--bg3);
+  color:var(--t2);cursor:pointer;font-size:12px;font-weight:500;transition:all .15s;
+  font-family:inherit;white-space:nowrap;
+}
+.ctrl-btn:hover{border-color:var(--b3);color:var(--t);background:var(--bg4);}
+.ctrl-btn .ci{font-size:14px;}
+.ctrl-btn .cs{font-size:10px;opacity:.65;}
+
+/* Status indicators */
+.ctrl-btn.on-mic{border-color:var(--r);background:var(--rd);color:var(--r);}
+.ctrl-btn.on-sys{border-color:var(--a);background:var(--ad);color:var(--a);}
+.ctrl-btn.on-pip{border-color:var(--p);background:var(--pd);color:var(--p);}
+.ctrl-btn.on-listen{border-color:var(--g);background:var(--gd);color:var(--g);}
+
+/* Pulse ring for active recording */
+.ctrl-btn.on-mic .ci,.ctrl-btn.on-sys .ci,.ctrl-btn.on-listen .ci{
+  animation:iconPulse 1.2s ease infinite;
+}
+@keyframes iconPulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+.tb-right{display:flex;align-items:center;gap:6px;}
+.tb-badge{font-size:10px;font-family:var(--fmono);color:var(--t2);background:var(--bg3);border:1px solid var(--b1);padding:3px 8px;border-radius:3px;}
+.tb-settings{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:var(--Rs);border:1px solid var(--b1);background:var(--bg3);cursor:pointer;color:var(--t2);font-size:11px;transition:all .15s;}
+.tb-settings:hover{border-color:var(--b2);color:var(--t);}
+.key-saved-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--Rs);border:1px solid rgba(0,245,160,.25);background:var(--gd);color:var(--g);font-size:11px;font-family:var(--fmono);}
+.key-saved-pill .ks-dot{width:6px;height:6px;border-radius:50%;background:var(--g);}
+.key-change-btn{padding:4px 9px;border-radius:var(--Rs);border:1px solid var(--b1);background:var(--bg3);color:var(--t3);font-size:10px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.key-change-btn:hover{border-color:var(--b2);color:var(--t2);}
+/* Mini key modal */
+.mini-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:800;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.mini-modal{background:var(--bg2);border:1px solid var(--b3);border-radius:14px;padding:24px;width:420px;max-width:92vw;}
+.mini-modal h3{font-size:16px;font-weight:700;margin-bottom:6px;}
+.mini-modal p{font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:14px;}
+.mini-modal .prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.mini-modal .pc{padding:10px;border-radius:var(--Rs);border:1px solid var(--b2);cursor:pointer;text-align:center;background:var(--bg3);transition:all .15s;}
+.mini-modal .pc:hover{border-color:var(--b3);}
+.mini-modal .pc.sel{border-color:var(--g);background:var(--gd);}
+.mini-modal .pc .pn{font-size:12px;font-weight:600;}
+.mini-modal .pc .ps{font-size:9px;font-family:var(--fmono);color:var(--t2);margin-top:2px;}
+.mini-modal .pc.sel .pn{color:var(--g);}
+.save-key-btn{width:100%;padding:10px;background:var(--g);color:#000;border:none;border-radius:var(--Rs);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s;margin-top:8px;}
+.save-key-btn:hover{background:var(--g2);}
+.cancel-btn{width:100%;padding:8px;background:transparent;color:var(--t3);border:1px solid var(--b1);border-radius:var(--Rs);font-size:12px;cursor:pointer;font-family:inherit;margin-top:6px;transition:all .15s;}
+.cancel-btn:hover{color:var(--t2);border-color:var(--b2);}
+.del-key-btn{width:100%;padding:7px;background:transparent;color:var(--r);border:1px solid rgba(255,85,102,.2);border-radius:var(--Rs);font-size:11px;cursor:pointer;font-family:inherit;margin-top:10px;transition:all .15s;}
+.del-key-btn:hover{background:var(--rd);}
+.stored-hint{font-size:10px;color:var(--t3);margin-top:8px;text-align:center;}
+
+/* LIVE AUDIO BAR */
+.audio-bar{
+  display:flex;align-items:center;gap:10px;padding:0 14px;height:36px;
+  border-bottom:1px solid var(--b1);background:var(--bg);flex-shrink:0;
+  transition:background .3s;
+}
+.audio-bar.active{background:rgba(0,245,160,0.03);}
+.ab-label{
+  font-size:9px;font-family:var(--fmono);font-weight:600;letter-spacing:1px;
+  padding:2px 7px;border-radius:3px;flex-shrink:0;
+}
+.ab-label.off{background:var(--bg3);color:var(--t3);}
+.ab-label.listening{background:var(--gd2);color:var(--g);}
+.ab-label.sys{background:var(--ad);color:var(--a);}
+.ab-label.processing{background:var(--pd);color:var(--p);}
+.ab-waveform{display:flex;align-items:center;gap:2px;flex-shrink:0;}
+.wv-bar{width:2px;background:var(--g);border-radius:1px;opacity:.2;transition:height .1s;}
+.ab-text{flex:1;font-size:12px;color:var(--t2);font-family:var(--fmono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ab-source{font-size:9px;color:var(--t3);font-family:var(--fmono);flex-shrink:0;}
+.auto-q-badge{
+  font-size:9px;padding:2px 8px;border-radius:10px;
+  background:var(--gd2);color:var(--g);border:1px solid rgba(0,245,160,0.2);
+  font-family:var(--fmono);flex-shrink:0;display:none;
+}
+
+/* MAIN LAYOUT */
+.layout{display:grid;grid-template-columns:220px 1fr 360px;flex:1;min-height:0;}
+
+/* SIDEBAR */
+.sidebar{
+  background:var(--bg2);border-right:1px solid var(--b1);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.sb-sec{padding:12px;border-bottom:1px solid var(--b1);}
+.sb-sec:last-child{border-bottom:none;}
+.sb-label{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-bottom:8px;}
+.mode-list{display:flex;flex-direction:column;gap:2px;}
+.mode-item{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;
+  border-radius:var(--Rs);border:1px solid transparent;
+  cursor:pointer;font-size:12px;color:var(--t2);transition:all .12s;
+}
+.mode-item:hover{background:var(--bg3);border-color:var(--b1);color:var(--t);}
+.mode-item.active{background:var(--gd);border-color:rgba(0,245,160,.2);color:var(--g);}
+.mode-item .ico{font-size:13px;width:16px;text-align:center;}
+.mode-item .lbl2{flex:1;font-size:11px;}
+.mode-item .hot{font-size:8px;padding:1px 4px;border-radius:2px;background:rgba(0,245,160,.15);color:var(--g);}
+.style-row{display:flex;flex-wrap:wrap;gap:4px;}
+.sty{
+  font-size:10px;padding:4px 9px;border-radius:10px;border:1px solid var(--b2);
+  background:var(--bg3);color:var(--t2);cursor:pointer;transition:all .12s;
+}
+.sty:hover{color:var(--t);border-color:var(--b3);}
+.sty.active{background:var(--gd);border-color:rgba(0,245,160,.25);color:var(--g);}
+.si-input{
+  width:100%;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--Rs);
+  color:var(--t);font-family:inherit;font-size:11px;padding:6px 8px;outline:none;transition:border .15s;
+}
+.si-input:focus{border-color:var(--g);}
+.si-input option{background:var(--bg3);}
+.hist-item{
+  padding:6px 8px;border-radius:var(--Rs);cursor:pointer;font-size:10px;color:var(--t2);
+  border:1px solid transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:all .12s;margin-bottom:2px;
+}
+.hist-item:hover{background:var(--bg3);border-color:var(--b1);color:var(--t);}
+.hist-item.active{background:var(--gd);border-color:rgba(0,245,160,.2);color:var(--g);}
+.no-hist{font-size:10px;color:var(--t3);text-align:center;padding:12px 0;}
+.clr-btn{font-size:9px;background:none;border:none;color:var(--t3);cursor:pointer;padding:0;}
+.clr-btn:hover{color:var(--r);}
+.txt-area{
+  width:100%;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--Rs);
+  color:var(--t);font-family:inherit;font-size:10px;padding:6px 8px;outline:none;
+  resize:vertical;min-height:55px;transition:border .15s;
+}
+.txt-area:focus{border-color:var(--g);}
+
+/* MAIN FEED */
+.main-feed{display:flex;flex-direction:column;overflow:hidden;}
+.feed{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;}
+
+/* WELCOME */
+.welcome-view{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;text-align:center;padding:30px 20px;
+}
+.wv-badge{font-size:9px;font-family:var(--fmono);color:var(--g);background:var(--gd2);border:1px solid rgba(0,245,160,.2);padding:4px 12px;border-radius:10px;letter-spacing:.5px;}
+.wv-title{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.4px;}
+.wv-title span{color:var(--g);}
+.wv-sub{font-size:12px;color:var(--t2);line-height:1.6;max-width:360px;}
+.wv-howto{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+  max-width:460px;margin-top:4px;
+}
+.wv-step{
+  background:var(--bg2);border:1px solid var(--b1);border-radius:var(--R);
+  padding:10px 8px;text-align:center;
+}
+.wv-step .sn{font-size:18px;margin-bottom:4px;}
+.wv-step .st{font-size:10px;color:var(--t2);line-height:1.4;}
+.qp-grid{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:520px;margin-top:8px;}
+.qp{
+  font-size:10px;padding:5px 10px;border-radius:10px;border:1px solid var(--b2);
+  background:var(--bg2);color:var(--t2);cursor:pointer;transition:all .15s;
+}
+.qp:hover{border-color:var(--g);color:var(--g);background:var(--gd);}
+
+/* QA CARDS */
+.qa-card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--R);overflow:hidden;animation:slideUp .2s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+.qa-q-row{
+  padding:9px 13px;background:var(--bg3);border-bottom:1px solid var(--b1);
+  display:flex;align-items:flex-start;gap:7px;
+}
+.qa-type{font-size:8px;padding:2px 6px;border-radius:2px;font-family:var(--fmono);font-weight:700;flex-shrink:0;margin-top:2px;}
+.qa-type.coding{background:var(--ad);color:var(--a);}
+.qa-type.technical{background:var(--bd);color:var(--b);}
+.qa-type.devops{background:var(--cd);color:var(--c);}
+.qa-type.sysdesign{background:var(--pd);color:var(--p);}
+.qa-type.database{background:rgba(255,85,102,.12);color:var(--r);}
+.qa-type.cloud{background:var(--bd);color:#60a5fa;}
+.qa-type.security{background:rgba(192,132,252,.12);color:var(--p);}
+.qa-type.behavioral{background:var(--gd);color:var(--g);}
+.qa-type.hr{background:var(--rd);color:var(--r);}
+.qa-q-text{font-size:12px;font-weight:500;line-height:1.45;}
+.qa-from-mic{font-size:8px;color:var(--t3);flex-shrink:0;margin-top:3px;font-family:var(--fmono);}
+.qa-body{padding:13px 15px;}
+.ans-content{font-size:12px;line-height:1.8;color:var(--t);}
+.ans-content p{margin-bottom:8px;}
+.ans-content p:last-child{margin-bottom:0;}
+.ans-content strong{color:var(--g);font-weight:500;}
+.ans-content em{color:var(--a);}
+.ans-content code{font-family:var(--fmono);font-size:11px;background:var(--bg4);border:1px solid var(--b2);padding:1px 5px;border-radius:3px;color:var(--a);}
+.ans-content pre{background:var(--bg4);border:1px solid var(--b2);border-radius:var(--Rs);padding:11px;overflow-x:auto;margin:8px 0;font-size:11px;font-family:var(--fmono);color:#cdd6f4;line-height:1.6;}
+.ans-content h3,.ans-content h4{font-size:10px;font-weight:700;color:var(--c);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.6px;font-family:var(--fmono);}
+.ans-content ul,.ans-content ol{padding-left:15px;margin:6px 0;}
+.ans-content li{margin-bottom:3px;}
+.ans-content blockquote{border-left:2px solid var(--g);padding-left:9px;color:var(--t2);margin:7px 0;}
+.qa-footer{
+  padding:7px 13px;border-top:1px solid var(--b1);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.qa-meta{font-size:9px;color:var(--t3);font-family:var(--fmono);}
+.qa-acts{display:flex;gap:4px;}
+.act-btn{font-size:10px;padding:3px 8px;border-radius:3px;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);cursor:pointer;transition:all .12s;}
+.act-btn:hover{border-color:var(--g);color:var(--g);background:var(--gd);}
+.act-btn.ok{border-color:var(--g);color:var(--g);background:var(--gd);}
+
+/* TYPING */
+.typing-card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--R);padding:13px 15px;display:flex;align-items:center;gap:10px;animation:slideUp .2s ease;}
+.dots span{width:5px;height:5px;background:var(--g);border-radius:50%;display:inline-block;animation:db 1.2s infinite;}
+.dots span:nth-child(2){animation-delay:.2s;}
+.dots span:nth-child(3){animation-delay:.4s;}
+.dots{display:flex;gap:4px;}
+@keyframes db{0%,80%,100%{transform:scale(.5);opacity:.3;}40%{transform:scale(1);opacity:1;}}
+.typ-txt{font-size:11px;color:var(--t2);font-family:var(--fmono);}
+
+/* INPUT ZONE */
+.input-zone{border-top:1px solid var(--b1);padding:10px 14px;background:var(--bg);flex-shrink:0;}
+.iw{display:flex;align-items:flex-end;gap:8px;background:var(--bg2);border:1px solid var(--b2);border-radius:var(--R);padding:8px 10px;transition:border .15s;}
+.iw:focus-within{border-color:var(--g);box-shadow:0 0 0 2px var(--gd);}
+#q-inp{flex:1;background:none;border:none;color:var(--t);font-family:inherit;font-size:12px;resize:none;outline:none;line-height:1.5;min-height:20px;max-height:100px;overflow-y:auto;padding:0;}
+#q-inp::placeholder{color:var(--t3);}
+.send-btn{
+  background:var(--g);border:none;border-radius:6px;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+  transition:all .15s;color:#000;
+}
+.send-btn:hover{background:var(--g2);transform:scale(1.05);}
+.send-btn:disabled{opacity:.3;cursor:not-allowed;transform:none;}
+.send-btn svg{width:13px;height:13px;}
+.inp-hint{font-size:9px;color:var(--t3);margin-top:5px;display:flex;justify-content:space-between;}
+
+/* CODE PANEL */
+.code-panel{display:flex;flex-direction:column;border-left:1px solid var(--b1);background:var(--bg2);overflow:hidden;}
+.cp-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--bg3);
+}
+.cp-title{font-size:10px;font-family:var(--fmono);color:var(--t2);display:flex;align-items:center;gap:5px;}
+.traffic{display:flex;gap:4px;}
+.tl{width:9px;height:9px;border-radius:50%;}
+.t-r{background:#ff5f56;}.t-y{background:#febc2e;}.t-g{background:#27c93f;}
+.cp-acts{display:flex;align-items:center;gap:4px;}
+.lang-sel{
+  font-size:10px;padding:3px 6px;background:var(--bg4);border:1px solid var(--b2);
+  border-radius:3px;color:var(--t);font-family:var(--fmono);cursor:pointer;outline:none;
+}
+.cp-btn{font-size:10px;padding:3px 8px;border-radius:3px;border:1px solid var(--b2);background:var(--bg4);color:var(--t2);cursor:pointer;transition:all .12s;display:flex;align-items:center;gap:3px;}
+.cp-btn:hover{border-color:var(--g);color:var(--g);background:var(--gd);}
+
+/* Tab bar for code panel */
+.cp-tabs{display:flex;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--bg);}
+.cp-tab{
+  padding:6px 14px;font-size:10px;font-family:var(--fmono);color:var(--t3);
+  cursor:pointer;border-right:1px solid var(--b1);transition:all .12s;
+  border-bottom:2px solid transparent;
+}
+.cp-tab:hover{color:var(--t2);}
+.cp-tab.active{color:var(--g);border-bottom-color:var(--g);background:var(--bg2);}
+
+.cm-wrap{flex:1;overflow:hidden;min-height:0;}
+.CodeMirror{height:100%!important;background:var(--bg)!important;font-size:12px;font-family:var(--fmono)!important;line-height:1.65;}
+.CodeMirror-scroll{padding-bottom:20px;}
+
+/* Complexity row */
+.cx-row{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;
+  padding:7px 10px;border-top:1px solid var(--b1);flex-shrink:0;
+}
+.cx-box{background:var(--bg3);border:1px solid var(--b1);border-radius:4px;padding:5px 7px;text-align:center;}
+.cx-l{font-size:8px;color:var(--t3);font-family:var(--fmono);text-transform:uppercase;letter-spacing:.5px;}
+.cx-v{font-size:11px;font-weight:700;font-family:var(--fmono);margin-top:2px;}
+.cx-v.good{color:var(--g);}
+.cx-v.ok{color:var(--a);}
+.cx-v.bad{color:var(--r);}
+
+/* Explanation tab content */
+.exp-panel{padding:10px;overflow-y:auto;flex:1;min-height:0;}
+.exp-txt{font-size:11px;color:var(--t2);line-height:1.65;}
+.exp-txt strong{color:var(--g);font-weight:500;}
+
+/* TOAST */
+.toast{position:fixed;bottom:12px;right:14px;padding:8px 14px;border-radius:var(--Rs);font-size:11px;z-index:500;animation:slideUp .2s ease;max-width:320px;}
+.toast.ok{background:var(--gd);border:1px solid rgba(0,245,160,.3);color:var(--g);}
+.toast.err{background:var(--rd);border:1px solid rgba(255,85,102,.3);color:var(--r);}
+.toast.info{background:var(--bd);border:1px solid rgba(91,159,255,.3);color:var(--b);}
+
+/* Hidden PiP elements */
+#pip-canvas,#pip-video{display:none;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px;}
+
+/* Waveform animation */
+.wv-bar.a1{animation:wv1 .6s ease infinite;}
+.wv-bar.a2{animation:wv2 .8s ease infinite .1s;}
+.wv-bar.a3{animation:wv3 .5s ease infinite .05s;}
+.wv-bar.a4{animation:wv1 .7s ease infinite .15s;}
+.wv-bar.a5{animation:wv2 .6s ease infinite .08s;}
+@keyframes wv1{0%,100%{height:3px;opacity:.3;}50%{height:14px;opacity:1;}}
+@keyframes wv2{0%,100%{height:5px;opacity:.3;}50%{height:18px;opacity:1;}}
+@keyframes wv3{0%,100%{height:2px;opacity:.3;}50%{height:10px;opacity:1;}}
+
+@media(max-width:880px){.layout{grid-template-columns:200px 1fr;}.code-panel{display:none;}}
+</style>
+</head>
+<body>
+
+<canvas id="pip-canvas" width="520" height="400"></canvas>
+<video id="pip-video" muted playsinline></video>
+
+<!-- ═══════════════════ SETUP WIZARD ═══════════════════ -->
+<div id="wizard">
+  <div class="wz">
+    <div class="wz-logo">
+      <div class="wz-logo-icon">
+        <svg viewBox="0 0 26 26" fill="none"><polygon points="13,2 24,7.5 24,18.5 13,24 2,18.5 2,7.5" fill="#000"/></svg>
+      </div>
+      <h1>Dev<span>Copilot</span></h1>
+      <p>Your free AI interview assistant for software engineers</p>
+    </div>
+
+    <!-- STEP 1: API KEY -->
+    <div class="wz-step active" id="step-1">
+      <div class="step-dots">
+        <div class="dot on"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="wz-card">
+        <h2>⚡ Choose Free AI Provider</h2>
+        <p>Both are 100% free — no credit card required. Groq is faster and better for coding.</p>
+        <div class="provider-row">
+          <div class="prov-card sel" data-p="groq" onclick="selProv(this)">
+            <div class="pname">🦙 Groq</div>
+            <div class="psub">DeepSeek R1 · FREE · Fast</div>
+          </div>
+          <div class="prov-card" data-p="gemini" onclick="selProv(this)">
+            <div class="pname">✦ Gemini</div>
+            <div class="psub">Flash 2.0 · FREE · Smart</div>
+          </div>
+        </div>
+        <div id="model-section">
+          <div class="sb-label" style="margin-bottom:7px;">Select Model</div>
+          <div class="model-grid" id="model-grid">
+            <div class="model-opt sel" data-m="deepseek-r1-distill-llama-70b" onclick="selModel(this)">
+              <div><div class="mn">deepseek-r1-distill-llama-70b</div><div class="mt">Best for coding & DSA reasoning</div></div>
+              <span class="mbest">🔥 BEST</span>
+            </div>
+            <div class="model-opt" data-m="llama-3.3-70b-versatile" onclick="selModel(this)">
+              <div><div class="mn">llama-3.3-70b-versatile</div><div class="mt">Best general purpose</div></div>
+            </div>
+            <div class="model-opt" data-m="llama-3.1-8b-instant" onclick="selModel(this)">
+              <div><div class="mn">llama-3.1-8b-instant</div><div class="mt">Fastest responses</div></div>
+            </div>
+            <div class="model-opt" data-m="mixtral-8x7b-32768" onclick="selModel(this)">
+              <div><div class="mn">mixtral-8x7b-32768</div><div class="mt">32K context, large JDs</div></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label class="lbl">API Key</label>
+          <input class="inp" type="text" id="wz-key" placeholder="Paste your API key here..." />
+          <div class="link-row" id="key-link">
+            🔗 Get free Groq key: <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> — sign up free, no card needed
+          </div>
+        </div>
+        <button class="wz-btn" onclick="step1Next()">Next: Set Permissions →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: PERMISSIONS -->
+    <div class="wz-step" id="step-2">
+      <div class="step-dots">
+        <div class="dot"></div><div class="dot on"></div><div class="dot"></div>
+      </div>
+      <div class="wz-card">
+        <h2>🎙 Grant Permissions</h2>
+        <p>These let the app listen to your interview automatically. Click each button to grant permission.</p>
+        <div class="perm-grid">
+          <div class="perm-btn" id="perm-mic" onclick="grantMic()">
+            <span class="perm-status">CLICK TO ALLOW</span>
+            <span class="perm-icon">🎙</span>
+            <span class="perm-name">Microphone</span>
+            <span class="perm-desc">Capture YOUR voice for manual input & transcription</span>
+          </div>
+          <div class="perm-btn" id="perm-sys" onclick="grantSysAudio()">
+            <span class="perm-status">CLICK TO ALLOW</span>
+            <span class="perm-icon">🖥</span>
+            <span class="perm-name">System Audio</span>
+            <span class="perm-desc">Capture INTERVIEWER's voice from your speakers/Zoom/Meet</span>
+          </div>
+          <div class="perm-btn" id="perm-notify" onclick="grantNotify()">
+            <span class="perm-status">CLICK TO ALLOW</span>
+            <span class="perm-icon">🔔</span>
+            <span class="perm-name">Notifications</span>
+            <span class="perm-desc">Silent alerts when new answers arrive (won't show on screen share)</span>
+          </div>
+          <div class="perm-btn" id="perm-pip" onclick="grantPiP()">
+            <span class="perm-status">CLICK TO ALLOW</span>
+            <span class="perm-icon">📺</span>
+            <span class="perm-name">PiP (Invisible)</span>
+            <span class="perm-desc">Answers float in a window invisible to screen sharing</span>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--t3);line-height:1.6;margin-bottom:12px;">
+          ⚠️ <strong style="color:var(--a)">For System Audio:</strong> Chrome/Edge will show a screen share dialog — select any screen, enable "Share audio". The system audio stream is captured and sent to Whisper for transcription.
+        </div>
+        <button class="wz-btn" onclick="step2Next()">Next: Your Profile →</button>
+        <button class="wz-btn sec" onclick="step2Skip()" style="margin-top:6px;">Skip for now</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: PROFILE -->
+    <div class="wz-step" id="step-3">
+      <div class="step-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot on"></div>
+      </div>
+      <div class="wz-card">
+        <h2>👤 Your Profile</h2>
+        <p>Answers will be tailored to your role and experience. Takes 30 seconds.</p>
+        <div class="prof-grid">
+          <div><label class="lbl">Target Role</label><input class="prof-inp" id="p-role" placeholder="e.g. SDE-2 / DevOps Engineer" /></div>
+          <div>
+            <label class="lbl">Experience</label>
+            <select class="prof-inp" id="p-exp">
+              <option value="fresher">0–1 yr (Fresher)</option>
+              <option value="junior">1–3 yrs (Junior)</option>
+              <option value="mid" selected>3–6 yrs (Mid)</option>
+              <option value="senior">6–10 yrs (Senior)</option>
+              <option value="staff">10+ yrs (Staff)</option>
+            </select>
+          </div>
+          <div><label class="lbl">Primary Stack</label><input class="prof-inp" id="p-stack" placeholder="Python, Go, Java, K8s, AWS..." /></div>
+          <div><label class="lbl">Target Company</label><input class="prof-inp" id="p-company" placeholder="Google, Flipkart, Razorpay..." /></div>
+          <div class="full">
+            <label class="lbl">Paste Job Description (optional — massively improves answers)</label>
+            <textarea class="prof-inp" id="p-jd" style="min-height:60px;resize:vertical;font-size:11px;" placeholder="Paste the job description here..."></textarea>
+          </div>
+        </div>
+        <button class="wz-btn" onclick="launchApp()">🚀 Start Interview Session →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MAIN APP ═══════════════════ -->
+<div id="app">
+
+  <!-- TOP BAR with BIG BUTTONS -->
+  <div class="topbar">
+    <div class="tb-logo">
+      <div class="tb-logo-dot"><svg viewBox="0 0 13 13" fill="none"><polygon points="6.5,1 12,3.75 12,9.25 6.5,12 1,9.25 1,3.75" fill="#000"/></svg></div>
+      <span class="tb-logo-name">Dev<span>Copilot</span></span>
+    </div>
+
+    <div class="ctrl-btns">
+      <!-- MIC BUTTON -->
+      <button class="ctrl-btn" id="btn-mic" onclick="toggleMic()">
+        <span class="ci">🎙</span>
+        <div>
+          <div>Microphone</div>
+          <div class="cs" id="mic-status">Click to start</div>
+        </div>
+      </button>
+
+      <!-- SYSTEM AUDIO BUTTON -->
+      <button class="ctrl-btn" id="btn-sys" onclick="toggleSysAudio()">
+        <span class="ci">🖥</span>
+        <div>
+          <div>System Audio</div>
+          <div class="cs" id="sys-status">Capture interviewer</div>
+        </div>
+      </button>
+
+      <!-- AUTO-DETECT TOGGLE -->
+      <button class="ctrl-btn" id="btn-auto" onclick="toggleAuto()">
+        <span class="ci">🤖</span>
+        <div>
+          <div>Auto Detect</div>
+          <div class="cs" id="auto-status">Off</div>
+        </div>
+      </button>
+
+      <!-- PiP BUTTON -->
+      <button class="ctrl-btn" id="btn-pip" onclick="togglePiP()">
+        <span class="ci">📺</span>
+        <div>
+          <div>PiP Invisible</div>
+          <div class="cs" id="pip-status">Screen share safe</div>
+        </div>
+      </button>
+    </div>
+
+    <div class="tb-right">
+      <span class="tb-badge" id="provider-lbl">Groq · deepseek-r1</span>
+      <div class="key-saved-pill" id="key-pill" style="display:none;">
+        <div class="ks-dot"></div>
+        <span id="key-pill-text">API Key Saved</span>
+      </div>
+      <button class="key-change-btn" id="key-change-btn" onclick="openKeyModal()" style="display:none;">✎ Change Key</button>
+      <div class="tb-settings" onclick="clearAll()" style="color:var(--r)">🗑 Clear</div>
+    </div>
+  </div>
+
+  <!-- LIVE AUDIO BAR -->
+  <div class="audio-bar" id="audio-bar">
+    <span class="ab-label off" id="ab-label">● STANDBY</span>
+    <div class="ab-waveform" id="waveform">
+      <div class="wv-bar" style="height:4px"></div>
+      <div class="wv-bar" style="height:7px"></div>
+      <div class="wv-bar" style="height:4px"></div>
+      <div class="wv-bar" style="height:9px"></div>
+      <div class="wv-bar" style="height:5px"></div>
+    </div>
+    <span class="ab-text" id="ab-text">Enable mic or system audio above to auto-capture questions</span>
+    <span class="auto-q-badge" id="auto-q-badge">⚡ AUTO SUBMITTING</span>
+    <span class="ab-source" id="ab-source"></span>
+  </div>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-sec">
+        <div class="sb-label">Question Mode</div>
+        <div class="mode-list">
+          <div class="mode-item active" data-mode="coding" onclick="setMode(this)"><span class="ico">💻</span><span class="lbl2">Coding / DSA</span><span class="hot">HOT</span></div>
+          <div class="mode-item" data-mode="technical" onclick="setMode(this)"><span class="ico">⚙️</span><span class="lbl2">Technical Deep Dive</span></div>
+          <div class="mode-item" data-mode="devops" onclick="setMode(this)"><span class="ico">🐳</span><span class="lbl2">DevOps / SRE / K8s</span><span class="hot">HOT</span></div>
+          <div class="mode-item" data-mode="sysdesign" onclick="setMode(this)"><span class="ico">🏗</span><span class="lbl2">System Design</span></div>
+          <div class="mode-item" data-mode="database" onclick="setMode(this)"><span class="ico">🗄</span><span class="lbl2">Database / SQL</span></div>
+          <div class="mode-item" data-mode="cloud" onclick="setMode(this)"><span class="ico">☁️</span><span class="lbl2">Cloud (AWS/GCP/Azure)</span></div>
+          <div class="mode-item" data-mode="security" onclick="setMode(this)"><span class="ico">🔒</span><span class="lbl2">Security / Auth</span></div>
+          <div class="mode-item" data-mode="behavioral" onclick="setMode(this)"><span class="ico">🧠</span><span class="lbl2">Behavioral / STAR</span></div>
+          <div class="mode-item" data-mode="hr" onclick="setMode(this)"><span class="ico">💬</span><span class="lbl2">HR / Salary</span></div>
+        </div>
+      </div>
+
+      <div class="sb-sec">
+        <div class="sb-label">Answer Style</div>
+        <div class="style-row">
+          <span class="sty active" data-sty="structured" onclick="setSty(this)">Structured</span>
+          <span class="sty" data-sty="concise" onclick="setSty(this)">Concise</span>
+          <span class="sty" data-sty="deep" onclick="setSty(this)">Deep Dive</span>
+          <span class="sty" data-sty="star" onclick="setSty(this)">STAR</span>
+          <span class="sty" data-sty="desi" onclick="setSty(this)">🇮🇳 Desi</span>
+        </div>
+      </div>
+
+      <div class="sb-sec">
+        <div class="sb-label">Audio Settings</div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div>
+            <label class="lbl">Speech Language</label>
+            <select class="si-input" id="speech-lang">
+              <option value="en-IN" selected>English (India)</option>
+              <option value="en-US">English (US)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="hi-IN">Hindi</option>
+            </select>
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="chk-autosubmit" checked style="cursor:pointer;accent-color:var(--g);" />
+            <span style="font-size:10px;color:var(--t2);">Auto-submit detected questions</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="chk-autocode" checked style="cursor:pointer;accent-color:var(--g);" />
+            <span style="font-size:10px;color:var(--t2);">Auto-show code in panel</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="chk-whisper" style="cursor:pointer;accent-color:var(--g);" />
+            <span style="font-size:10px;color:var(--t2);">Use Whisper for system audio (Groq)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sb-sec" style="flex:1;">
+        <div class="sb-label" style="display:flex;justify-content:space-between;align-items:center;">
+          Session History <button class="clr-btn" onclick="clearHistory()">Clear</button>
+        </div>
+        <div id="hist-list"><div class="no-hist">No questions yet</div></div>
+      </div>
+    </div>
+
+    <!-- MAIN FEED -->
+    <div class="main-feed">
+      <div class="feed" id="feed">
+        <div class="welcome-view" id="welcome">
+          <span class="wv-badge">FREE · PERSONAL · DEVOPS + CODING + DSA</span>
+          <h1 class="wv-title">Your <span>Software Engineer</span><br>Interview Copilot</h1>
+          <p class="wv-sub">Auto-captures questions from mic or system audio. Answers appear instantly — use PiP to keep them invisible.</p>
+          <div class="wv-howto">
+            <div class="wv-step"><div class="sn">🎙</div><div class="st">Enable Mic or System Audio button above</div></div>
+            <div class="wv-step"><div class="sn">🤖</div><div class="st">Auto Detect submits questions automatically</div></div>
+            <div class="wv-step"><div class="sn">📺</div><div class="st">PiP keeps answers invisible on screen share</div></div>
+          </div>
+          <div class="qp-grid">
+            <button class="qp" onclick="useQ(this)">Two Sum — optimal O(n)</button>
+            <button class="qp" onclick="useQ(this)">Design a rate limiter</button>
+            <button class="qp" onclick="useQ(this)">Kubernetes pod vs deployment</button>
+            <button class="qp" onclick="useQ(this)">Explain CAP theorem</button>
+            <button class="qp" onclick="useQ(this)">Docker networking modes</button>
+            <button class="qp" onclick="useQ(this)">LRU cache implementation</button>
+            <button class="qp" onclick="useQ(this)">SQL vs NoSQL when to use</button>
+            <button class="qp" onclick="useQ(this)">Terraform vs Ansible</button>
+            <button class="qp" onclick="useQ(this)">Design URL shortener at scale</button>
+            <button class="qp" onclick="useQ(this)">Binary search on rotated array</button>
+            <button class="qp" onclick="useQ(this)">AWS EC2 vs ECS vs EKS</button>
+            <button class="qp" onclick="useQ(this)">CI/CD pipeline you've built</button>
+          </div>
+        </div>
+      </div>
+      <div class="input-zone">
+        <div class="iw">
+          <textarea id="q-inp" rows="1" placeholder="Type a question, or enable mic/system audio above for auto-capture…" onkeydown="onKey(event)" oninput="grow(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="ask()">
+            <svg viewBox="0 0 13 13" fill="currentColor"><path d="M1 12L12.5 6.5 1 1v4.5l8 2-8 2z"/></svg>
+          </button>
+        </div>
+        <div class="inp-hint">
+          <span>🎙 Auto Detect on = questions submit automatically from audio</span>
+          <span>Enter to send · Shift+Enter newline</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CODE PANEL -->
+    <div class="code-panel">
+      <div class="cp-top">
+        <div class="cp-title">
+          <div class="traffic"><div class="tl t-r"></div><div class="tl t-y"></div><div class="tl t-g"></div></div>
+          &nbsp;EDITOR
+        </div>
+        <div class="cp-acts">
+          <select class="lang-sel" id="lang-sel" onchange="changeLang()">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="text/x-java">Java</option>
+            <option value="text/x-c++src">C++</option>
+            <option value="text/x-csrc">C</option>
+            <option value="text/x-go">Go</option>
+            <option value="shell">Shell / Bash</option>
+            <option value="yaml">YAML</option>
+            <option value="sql">SQL</option>
+          </select>
+          <button class="cp-btn" onclick="copyCode()">📋</button>
+          <button class="cp-btn" onclick="clearCode()">🗑</button>
+        </div>
+      </div>
+      <div class="cp-tabs">
+        <div class="cp-tab active" data-panel="code" onclick="switchPanel(this)">Code</div>
+        <div class="cp-tab" data-panel="explain" onclick="switchPanel(this)">Explanation</div>
+        <div class="cp-tab" data-panel="complexity" onclick="switchPanel(this)">Complexity</div>
+      </div>
+
+      <!-- Code tab -->
+      <div id="panel-code" class="cm-wrap"></div>
+
+      <!-- Explanation tab -->
+      <div id="panel-explain" style="display:none;flex:1;overflow-y:auto;padding:12px;">
+        <div class="exp-txt" id="exp-content">
+          <p style="color:var(--t3);font-size:10px;">Ask a coding question to see the approach explanation here.</p>
+        </div>
+      </div>
+
+      <!-- Complexity tab -->
+      <div id="panel-complexity" style="display:none;padding:12px;">
+        <div class="cx-row" style="margin-bottom:10px;">
+          <div class="cx-box"><div class="cx-l">Time</div><div class="cx-v" id="cx-time">—</div></div>
+          <div class="cx-box"><div class="cx-l">Space</div><div class="cx-v" id="cx-space">—</div></div>
+          <div class="cx-box"><div class="cx-l">Difficulty</div><div class="cx-v" id="cx-diff">—</div></div>
+        </div>
+        <div style="font-size:10px;color:var(--t2);line-height:1.7;" id="cx-notes">Complexity details will appear after a coding answer.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MINI KEY MODAL -->
+<div class="mini-modal-bg" id="key-modal" style="display:none;">
+  <div class="mini-modal">
+    <h3>🔑 Update API Key</h3>
+    <p>Your key is saved in your browser's localStorage — you only need to enter it once per browser/device.</p>
+    <div class="prow">
+      <div class="pc sel" data-p="groq" onclick="miniSelProv(this)">
+        <div class="pn">🦙 Groq</div>
+        <div class="ps">FREE · DeepSeek R1</div>
+      </div>
+      <div class="pc" data-p="gemini" onclick="miniSelProv(this)">
+        <div class="pn">✦ Gemini</div>
+        <div class="ps">FREE · Flash 2.0</div>
+      </div>
+    </div>
+    <label class="lbl">API Key</label>
+    <input class="inp" type="password" id="mini-key-inp" placeholder="Paste your API key…" style="margin-bottom:4px;" />
+    <div style="font-size:10px;color:var(--t3);margin-top:4px;">
+      🔗 Groq free key: <a href="https://console.groq.com/keys" target="_blank" style="color:var(--b);">console.groq.com/keys</a> &nbsp;|&nbsp;
+      Gemini: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--b);">aistudio.google.com</a>
+    </div>
+    <button class="save-key-btn" onclick="saveKeyFromModal()">💾 Save Key Permanently →</button>
+    <button class="cancel-btn" onclick="closeKeyModal()">Cancel</button>
+    <button class="del-key-btn" onclick="deleteKey()">🗑 Remove saved key (will ask again on next visit)</button>
+    <div class="stored-hint">🔒 Stored in localStorage — never leaves your browser</div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════ STATE ══════
+let S = {
+  apiKey:'', provider:'groq', model:'deepseek-r1-distill-llama-70b',
+  mode:'coding', sty:'structured',
+  micActive:false, sysActive:false, autoDetect:false, pipActive:false,
+  loading:false,
+  micRec:null, sysStream:null, sysRec:null, sysChunks:[],
+  speechBuf:'', speechTimer:null,
+  history:[], histId:0,
+  profile:{role:'',exp:'mid',stack:'',company:'',jd:''}
+};
+let editor = null;
+
+// ══════════════════════════════════════ WIZARD ══════
+function selProv(el){
+  document.querySelectorAll('.prov-card').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel'); S.provider = el.dataset.p;
+  const isGroq = S.provider === 'groq';
+  document.getElementById('model-section').style.display = isGroq?'':'none';
+  document.getElementById('wz-key').placeholder = isGroq ? 'gsk_...' : 'AIza...';
+  document.getElementById('key-link').innerHTML = isGroq
+    ? '🔗 Get free Groq key: <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>'
+    : '🔗 Get free Gemini key: <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>';
+}
+function selModel(el){
+  document.querySelectorAll('.model-opt').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel'); S.model = el.dataset.m;
+}
+function step1Next(){
+  const k = document.getElementById('wz-key').value.trim();
+  if(!k){toast('Please enter an API key','err');return;}
+  S.apiKey = k;
+  localStorage.setItem('dc_key',k);
+  localStorage.setItem('dc_prov',S.provider);
+  localStorage.setItem('dc_model',S.model);
+  goStep(2);
+}
+function step2Next(){ saveProfile(); goStep(3); }
+function step2Skip(){ goStep(3); }
+function goStep(n){
+  document.querySelectorAll('.wz-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step-'+n).classList.add('active');
+}
+function openWizard(){ document.getElementById('wizard').style.display='flex'; goStep(1); }
+function closeWizard(){ document.getElementById('wizard').style.display='none'; }
+function launchApp(){
+  saveProfile();
+  closeWizard();
+  document.getElementById('app').classList.add('show');
+  initEditor();
+  updateProvBadge();
+  showKeySavedPill();
+}
+function showKeySavedPill(){
+  const pill=document.getElementById('key-pill');
+  const btn=document.getElementById('key-change-btn');
+  if(S.apiKey){
+    const masked=S.apiKey.substring(0,6)+'••••••••'+S.apiKey.slice(-3);
+    document.getElementById('key-pill-text').textContent='Key: '+masked;
+    pill.style.display='flex';
+    btn.style.display='';
+  } else {
+    pill.style.display='none';
+    btn.style.display='none';
+  }
+}
+function openKeyModal(){
+  // Pre-fill provider
+  document.querySelectorAll('.mini-modal .pc').forEach(c=>c.classList.remove('sel'));
+  document.querySelector(`.mini-modal .pc[data-p="${S.provider}"]`)?.classList.add('sel');
+  document.getElementById('mini-key-inp').value='';
+  document.getElementById('key-modal').style.display='flex';
+}
+function closeKeyModal(){ document.getElementById('key-modal').style.display='none'; }
+function miniSelProv(el){
+  document.querySelectorAll('.mini-modal .pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); S.provider=el.dataset.p;
+  localStorage.setItem('dc_prov',S.provider);
+  updateProvBadge();
+}
+function saveKeyFromModal(){
+  const v=document.getElementById('mini-key-inp').value.trim();
+  if(!v){toast('Please enter an API key','err');return;}
+  S.apiKey=v;
+  localStorage.setItem('dc_key',v);
+  localStorage.setItem('dc_prov',S.provider);
+  localStorage.setItem('dc_model',S.model);
+  closeKeyModal();
+  showKeySavedPill();
+  toast('API key saved permanently in your browser!','ok');
+}
+function deleteKey(){
+  if(!confirm('Remove saved API key? You will need to enter it again next visit.')) return;
+  localStorage.removeItem('dc_key');
+  localStorage.removeItem('dc_prov');
+  localStorage.removeItem('dc_model');
+  S.apiKey=''; closeKeyModal();
+  showKeySavedPill();
+  toast('API key removed. Refresh to set a new one.','info');
+}
+
+// ══════════════════════════════════════ PERMISSIONS ══════
+async function grantMic(){
+  const btn = document.getElementById('perm-mic');
+  btn.classList.add('loading');
+  btn.querySelector('.perm-status').textContent = 'REQUESTING…';
+  try{
+    await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    btn.classList.remove('loading'); btn.classList.add('granted');
+    btn.querySelector('.perm-status').textContent = '✓ GRANTED';
+    toast('Microphone access granted!','ok');
+  }catch(e){
+    btn.classList.remove('loading'); btn.classList.add('denied');
+    btn.querySelector('.perm-status').textContent = '✗ DENIED';
+    toast('Mic denied: '+e.message,'err');
+  }
+}
+
+async function grantSysAudio(){
+  const btn = document.getElementById('perm-sys');
+  btn.classList.add('loading');
+  btn.querySelector('.perm-status').textContent = 'REQUESTING…';
+  try{
+    const stream = await navigator.mediaDevices.getDisplayMedia({video:false,audio:{echoCancellation:false,noiseSuppression:false}});
+    stream.getTracks().forEach(t=>t.stop());
+    btn.classList.remove('loading'); btn.classList.add('granted');
+    btn.querySelector('.perm-status').textContent = '✓ GRANTED';
+    toast('System audio permission saved!','ok');
+  }catch(e){
+    btn.classList.remove('loading'); btn.classList.add('denied');
+    btn.querySelector('.perm-status').textContent = '✗ DENIED';
+    toast('System audio: '+e.message,'err');
+  }
+}
+
+async function grantNotify(){
+  const btn = document.getElementById('perm-notify');
+  btn.classList.add('loading');
+  const result = await Notification.requestPermission();
+  btn.classList.remove('loading');
+  if(result==='granted'){
+    btn.classList.add('granted');
+    btn.querySelector('.perm-status').textContent = '✓ GRANTED';
+  } else {
+    btn.classList.add('denied');
+    btn.querySelector('.perm-status').textContent = '✗ DENIED';
+  }
+}
+
+async function grantPiP(){
+  const btn = document.getElementById('perm-pip');
+  if(document.pictureInPictureEnabled){
+    btn.classList.add('granted');
+    btn.querySelector('.perm-status').textContent = '✓ AVAILABLE';
+    toast('PiP is available in your browser!','ok');
+  } else {
+    btn.classList.add('denied');
+    btn.querySelector('.perm-status').textContent = '✗ NOT SUPPORTED';
+    toast('PiP not supported — use Chrome/Edge','err');
+  }
+}
+
+// ══════════════════════════════════════ PROFILE ══════
+function saveProfile(){
+  S.profile.role = document.getElementById('p-role').value;
+  S.profile.exp = document.getElementById('p-exp').value;
+  S.profile.stack = document.getElementById('p-stack').value;
+  S.profile.company = document.getElementById('p-company').value;
+  S.profile.jd = document.getElementById('p-jd').value;
+}
+function updateProvBadge(){
+  const short = S.model.split('-').slice(0,3).join('-');
+  document.getElementById('provider-lbl').textContent = (S.provider==='groq'?'Groq':'Gemini')+' · '+short;
+}
+
+// ══════════════════════════════════════ MODE/STYLE ══════
+function setMode(el){
+  document.querySelectorAll('.mode-item').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); S.mode = el.dataset.mode;
+}
+function setSty(el){
+  document.querySelectorAll('.sty').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); S.sty = el.dataset.sty;
+}
+
+// ══════════════════════════════════════ MICROPHONE ══════
+function toggleMic(){
+  if(S.micActive) stopMic(); else startMic();
+}
+function startMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){toast('Speech recognition needs Chrome or Edge','err');return;}
+  const rec = new SR();
+  rec.lang = document.getElementById('speech-lang').value;
+  rec.continuous = true; rec.interimResults = true;
+  rec.onstart = ()=>{
+    S.micActive = true; S.micRec = rec;
+    setBtn('btn-mic','on-mic','🎙','Microphone','LIVE — listening');
+    setAudioBar('listening','MIC LIVE','Listening to your microphone...','mic');
+    animWave(true);
+  };
+  rec.onresult = (e)=>{
+    let interim='', final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) final+=e.results[i][0].transcript+' ';
+      else interim+=e.results[i][0].transcript;
+    }
+    if(final){ S.speechBuf+=final; scheduleAutoSubmit(); }
+    const disp = (S.speechBuf+interim).trim();
+    document.getElementById('ab-text').textContent = disp || '(listening…)';
+    if(disp) document.getElementById('auto-q-badge').style.display = S.autoDetect?'':'none';
+  };
+  rec.onerror = (e)=>{ if(e.error!=='no-speech') toast('Mic error: '+e.error,'err'); };
+  rec.onend = ()=>{ if(S.micActive) rec.start(); };
+  try{ rec.start(); }catch(e){ toast('Mic start failed: '+e.message,'err'); }
+}
+function stopMic(){
+  S.micActive = false;
+  if(S.micRec){ S.micRec.onend=null; S.micRec.stop(); S.micRec=null; }
+  setBtn('btn-mic','','🎙','Microphone','Click to start');
+  if(!S.sysActive) setAudioBar('off','STANDBY','Enable mic or system audio above to auto-capture questions','');
+  animWave(false);
+  S.speechBuf='';
+}
+
+// ══════════════════════════════════════ SYSTEM AUDIO ══════
+async function toggleSysAudio(){
+  if(S.sysActive) stopSysAudio(); else await startSysAudio();
+}
+async function startSysAudio(){
+  try{
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video:false,
+      audio:{echoCancellation:false,noiseSuppression:false,sampleRate:16000}
+    });
+    if(!stream.getAudioTracks().length){
+      toast('No audio track captured. When sharing, make sure "Share audio" is checked!','err');
+      stream.getTracks().forEach(t=>t.stop()); return;
+    }
+    S.sysStream = stream;
+    S.sysActive = true;
+    setBtn('btn-sys','on-sys','🖥','System Audio','CAPTURING — interviewer');
+    setAudioBar('sys','SYS AUDIO','Capturing system audio — interviewer voice being transcribed...','system');
+    animWave(true);
+    // Start MediaRecorder for chunked Whisper transcription
+    if(document.getElementById('chk-whisper').checked && S.provider==='groq'){
+      startWhisperTranscription(stream);
+    } else {
+      // Fallback: pipe through Web Speech via AudioContext trick
+      startSysWebSpeech(stream);
+    }
+    stream.getAudioTracks()[0].onended = ()=>{ toast('System audio stream ended','info'); stopSysAudio(); };
+  }catch(e){
+    toast('System audio: '+e.message,'err');
+  }
+}
+
+function startWhisperTranscription(stream){
+  // Record in 6-second chunks, send to Groq Whisper
+  const chunks = [];
+  let rec;
+  try{
+    rec = new MediaRecorder(stream, {mimeType:'audio/webm;codecs=opus'});
+  }catch(e){
+    rec = new MediaRecorder(stream);
+  }
+  S.sysRec = rec;
+  rec.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+  rec.onstop = async()=>{
+    if(!chunks.length) return;
+    const blob = new Blob(chunks, {type:'audio/webm'});
+    chunks.length = 0;
+    await transcribeWithWhisper(blob);
+  };
+  // Record in 6s slices
+  rec.start();
+  const interval = setInterval(()=>{
+    if(!S.sysActive){ clearInterval(interval); return; }
+    if(rec.state==='recording'){
+      rec.stop();
+      setTimeout(()=>{
+        if(S.sysActive && rec.state!=='recording') rec.start();
+      }, 200);
+    }
+  }, 6000);
+  S._sysInterval = interval;
+}
+
+async function transcribeWithWhisper(blob){
+  try{
+    const form = new FormData();
+    form.append('file', blob, 'audio.webm');
+    form.append('model', 'whisper-large-v3-turbo');
+    form.append('language', 'en');
+    form.append('response_format', 'text');
+    const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+S.apiKey},
+      body:form
+    });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'Whisper error'); }
+    const text = (await res.text()).trim();
+    if(!text) return;
+    document.getElementById('ab-text').textContent = text;
+    S.speechBuf += text + ' ';
+    if(S.autoDetect && isQuestion(text)){
+      document.getElementById('auto-q-badge').style.display='';
+      scheduleAutoSubmit();
+    }
+  }catch(e){
+    // Silently ignore small audio chunks with no speech
+  }
+}
+
+function startSysWebSpeech(stream){
+  // Use AudioContext to route system audio to a virtual source
+  // then use Web Speech on the combined stream
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('Web Speech not available — enable Whisper checkbox for system audio','info'); return; }
+  const ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  const dest = ctx.createMediaStreamDestination();
+  src.connect(dest);
+  const rec = new SR();
+  rec.lang = document.getElementById('speech-lang').value;
+  rec.continuous = true; rec.interimResults = true;
+  // Note: Web Speech can't directly use custom streams in all browsers
+  // This attempts it; fallback is to show text from the stream
+  rec.onresult = (e)=>{
+    let t='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) t+=e.results[i][0].transcript+' ';
+    }
+    if(t){ S.speechBuf+=t; document.getElementById('ab-text').textContent=S.speechBuf.trim(); scheduleAutoSubmit(); }
+  };
+  rec.onerror = ()=>{};
+  rec.onend = ()=>{ if(S.sysActive) rec.start(); };
+  try{ rec.start(); S.sysRec = rec; }catch(e){}
+}
+
+function stopSysAudio(){
+  S.sysActive = false;
+  if(S.sysStream){ S.sysStream.getTracks().forEach(t=>t.stop()); S.sysStream=null; }
+  if(S.sysRec){
+    if(S.sysRec instanceof MediaRecorder && S.sysRec.state!=='inactive') S.sysRec.stop();
+    S.sysRec = null;
+  }
+  if(S._sysInterval){ clearInterval(S._sysInterval); S._sysInterval=null; }
+  setBtn('btn-sys','','🖥','System Audio','Capture interviewer');
+  if(!S.micActive) setAudioBar('off','STANDBY','Enable mic or system audio above to auto-capture questions','');
+  animWave(false);
+}
+
+// ══════════════════════════════════════ AUTO DETECT ══════
+function toggleAuto(){
+  S.autoDetect = !S.autoDetect;
+  if(S.autoDetect){
+    setBtn('btn-auto','on-listen','🤖','Auto Detect','ON — will auto-submit');
+    document.getElementById('auto-status').textContent='ON — auto-submit';
+    toast('Auto Detect ON — questions will submit automatically','ok');
+  } else {
+    setBtn('btn-auto','','🤖','Auto Detect','Off');
+    document.getElementById('auto-status').textContent='Off';
+  }
+}
+
+function scheduleAutoSubmit(){
+  clearTimeout(S.speechTimer);
+  if(!S.autoDetect || !document.getElementById('chk-autosubmit').checked) return;
+  S.speechTimer = setTimeout(()=>{
+    const txt = S.speechBuf.trim();
+    S.speechBuf = '';
+    document.getElementById('auto-q-badge').style.display='none';
+    if(!txt) return;
+    if(isQuestion(txt)){
+      flashBar();
+      document.getElementById('ab-text').textContent = '[AUTO] '+txt;
+      submitQ(txt, true);
+    } else {
+      document.getElementById('q-inp').value = txt;
+      grow(document.getElementById('q-inp'));
+      document.getElementById('ab-text').textContent = '→ Moved to input (edit if needed)';
+    }
+  }, 2500);
+}
+
+function isQuestion(t){
+  const txt = t.trim().toLowerCase();
+  if(txt.endsWith('?')) return true;
+  if(txt.length < 8) return false;
+  const starts = ['what','how','why','when','where','which','who','explain','describe',
+    'tell me','can you','could you','implement','write a','design','difference between',
+    'compare','define','is there','are there','have you','find','sort','reverse',
+    'optimize','write code','create a','build a','what is','what are','how do',
+    'how does','how would','what happens','walk me','debug','fix'];
+  return starts.some(s=>txt.startsWith(s)||txt.includes(' '+s+' '));
+}
+
+// ══════════════════════════════════════ PiP ══════
+async function togglePiP(){
+  if(S.pipActive) await disablePiP(); else await enablePiP();
+}
+async function enablePiP(){
+  try{
+    const canvas = document.getElementById('pip-canvas');
+    const video = document.getElementById('pip-video');
+    drawPiPCanvas('Waiting for answer…','','');
+    video.srcObject = canvas.captureStream(25);
+    await video.play();
+    await video.requestPictureInPicture();
+    S.pipActive = true;
+    setBtn('btn-pip','on-pip','📺','PiP Active','Floating window');
+    document.getElementById('pip-status').textContent='Active — share WINDOW';
+    toast('PiP active! Share a SPECIFIC WINDOW not your entire screen','info');
+    video.addEventListener('leavepictureinpicture',()=>{
+      S.pipActive=false;
+      setBtn('btn-pip','','📺','PiP Invisible','Screen share safe');
+      document.getElementById('pip-status').textContent='Screen share safe';
+    },{once:true});
+  }catch(e){ toast('PiP error: '+e.message+' — Chrome/Edge required','err'); }
+}
+async function disablePiP(){
+  if(document.pictureInPictureElement) await document.exitPictureInPicture();
+  S.pipActive=false;
+  setBtn('btn-pip','','📺','PiP Invisible','Screen share safe');
+}
+function drawPiPCanvas(q, ans, modeLabel){
+  const c=document.getElementById('pip-canvas');
+  c.width=520;c.height=400;
+  const x=c.getContext('2d');
+  x.fillStyle='#070810'; x.fillRect(0,0,520,400);
+  // Header
+  x.fillStyle='#0c0e18'; x.fillRect(0,0,520,38);
+  x.fillStyle='#00f5a0'; x.fillRect(12,12,14,14);
+  x.fillStyle='#dde2ec'; x.font='bold 12px monospace'; x.fillText('DevCopilot',30,23);
+  if(modeLabel){x.fillStyle='#1c2133';x.fillRect(380,11,125,16);x.fillStyle='#22d3ee';x.font='9px monospace';x.fillText(modeLabel.toUpperCase(),384,22);}
+  x.fillStyle='#111422'; x.fillRect(0,38,520,1);
+  // Question
+  if(q&&q!=='Waiting for answer…'){
+    x.fillStyle='#7d8799';x.font='10px monospace';x.fillText('Q:',12,57);
+    x.fillStyle='#dde2ec';x.font='bold 12px sans-serif';
+    wrapText(x,q.substring(0,100),28,57,480,17,3);
+  }
+  // Answer divider
+  x.fillStyle='#111422';x.fillRect(12,78,496,1);
+  x.fillStyle='#00f5a0';x.font='9px monospace';x.fillText('ANSWER',12,94);
+  if(ans){
+    const clean=ans.replace(/<[^>]+>/g,'').replace(/[#*`]/g,'').replace(/\n{2,}/g,'\n').trim();
+    x.fillStyle='#b0bac9';x.font='12px sans-serif';
+    wrapText(x,clean,12,110,498,18,14);
+  } else {
+    x.fillStyle='#404859';x.font='13px sans-serif';x.fillText('Waiting for question…',12,110);
+  }
+  // Footer
+  x.fillStyle='#0c0e18';x.fillRect(0,372,520,28);
+  x.fillStyle='#404859';x.font='9px monospace';
+  x.fillText('Share only a SPECIFIC WINDOW — not entire screen — to stay invisible',12,387);
+}
+function wrapText(ctx,text,x,y,w,lh,maxL=14){
+  const words=text.split(/\s+/);let line='',lc=0;
+  for(const word of words){
+    const test=line?line+' '+word:word;
+    if(ctx.measureText(test).width>w&&line){
+      ctx.fillText(line,x,y+lc*lh);line=word;lc++;
+      if(lc>=maxL){ctx.fillText(line+'…',x,y+lc*lh);return;}
+    } else line=test;
+  }
+  if(line) ctx.fillText(line,x,y+lc*lh);
+}
+
+// ══════════════════════════════════════ AI CALL ══════
+function buildSysPrompt(){
+  const {role,exp,stack,company,jd} = S.profile;
+  const expMap={fresher:'0-1 year',junior:'1-3 years',mid:'3-6 years',senior:'6-10 years',staff:'10+ years'};
+  const roleName = role||'Software Engineer';
+  const expStr = expMap[exp]||'3-6 years';
+  const stackStr = stack||'Python, JavaScript, cloud technologies';
+
+  const modeMap={
+    coding:`CODING/DSA INTERVIEW QUESTION. Provide:
+1. Brief approach explanation (2-3 lines max)
+2. Complete working code in ${stackStr.includes('Java')?'Java':stackStr.includes('Go')?'Go':'Python'} (or most appropriate language)
+3. Time Complexity: O(?) and Space Complexity: O(?)
+4. Edge cases
+5. If multiple approaches: brute force first, then optimal
+Format ALL code in fenced code blocks with language tag.`,
+    technical:`TECHNICAL DEEP DIVE QUESTION for a ${expStr} ${roleName} in ${stackStr}.
+Be accurate, precise, include real-world examples, production gotchas, failure modes, trade-offs.`,
+    devops:`DEVOPS/SRE/INFRASTRUCTURE QUESTION.
+Include real commands, YAML snippets, config examples where relevant.
+Cover: Docker, Kubernetes (kubectl commands), Terraform, Helm, CI/CD, monitoring, observability.
+Mention cloud provider specifics. Include production tips and gotchas.`,
+    sysdesign:`SYSTEM DESIGN QUESTION. Use this structure:
+**1. Requirements** — functional & non-functional, clarifying questions
+**2. Capacity Estimation** — QPS, storage, bandwidth numbers
+**3. High-Level Design** — components with brief explanation
+**4. Deep Dive** — database choice, caching strategy, message queue, API design
+**5. Scaling** — how to handle 10x-100x load, bottlenecks
+Mention specific tech (Redis, Kafka, PostgreSQL, S3, CDN, etc.)`,
+    database:`DATABASE/SQL QUESTION.
+Cover SQL queries with examples, indexing strategies, query optimization, ACID properties, CAP theorem for NoSQL, when to use SQL vs NoSQL, sharding, replication. Include actual SQL when relevant.`,
+    cloud:`CLOUD (AWS/GCP/Azure) QUESTION.
+Provide service comparisons, use cases, pricing considerations, IAM/security, cost optimization tips. Include CLI commands or Terraform snippets if relevant.`,
+    security:`SECURITY/AUTH QUESTION.
+Cover authentication flows (OAuth, JWT, session), OWASP top 10, encryption, secure coding practices, network security. Be specific and practical.`,
+    behavioral:`BEHAVIORAL QUESTION. Use STAR format:
+**Situation:** (brief context)
+**Task:** (what you needed to do)
+**Action:** (specific steps you took — focus here)
+**Result:** (measurable outcome)
+Sound authentic for a ${expStr} ${roleName}.`,
+    hr:`HR/GENERAL QUESTION. Give a confident, authentic answer. For salary: give strategy. Keep it natural, not rehearsed. Max 2 paragraphs.`
+  };
+
+  let styleInstr='';
+  switch(S.sty){
+    case'structured':styleInstr='Use clear headers and bullet points.';break;
+    case'concise':styleInstr='Be extremely concise. Max 3-4 short paragraphs. Get to the point immediately. No fluff.';break;
+    case'deep':styleInstr='Go deep. Cover advanced aspects, edge cases, alternatives, trade-offs. Expert-level detail.';break;
+    case'star':styleInstr='Use STAR method with bold labels.';break;
+    case'desi':styleInstr=`Sound like a real Indian engineer — natural, direct, relatable. Say things like "yeah so basically...", "what I did was...". Use examples from Indian companies (Flipkart, Paytm, FAANG India). No corporate fluff.`;break;
+  }
+
+  return `You are an expert AI interview coach helping a ${expStr} ${roleName}${company?' at '+company+' (interview)':''}.
+Tech stack: ${stackStr}.
+
+${modeMap[S.mode]||modeMap.technical}
+
+Style: ${styleInstr}
+
+${jd?'Job Description:\n'+jd.substring(0,600):''}
+
+Always be specific to the role and experience level. Use markdown formatting.`;
+}
+
+async function callGroq(q){
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+    body:JSON.stringify({
+      model:S.model,
+      messages:[{role:'system',content:buildSysPrompt()},{role:'user',content:q}],
+      max_tokens:2048,temperature:0.2
+    })
+  });
+  if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'Groq API error '+res.status);}
+  const d=await res.json();
+  let t=d.choices[0].message.content;
+  t=t.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  return t;
+}
+async function callGemini(q){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${S.apiKey}`;
+  const res=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      system_instruction:{parts:[{text:buildSysPrompt()}]},
+      contents:[{parts:[{text:q}]}],
+      generationConfig:{maxOutputTokens:2048,temperature:0.2}
+    })
+  });
+  if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'Gemini error '+res.status);}
+  const d=await res.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.candidates[0].content.parts[0].text;
+}
+
+// ══════════════════════════════════════ SUBMIT ══════
+function useQ(btn){ document.getElementById('q-inp').value=btn.textContent; ask(); }
+function onKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}
+}
+function grow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function ask(){
+  const q=document.getElementById('q-inp').value.trim();
+  if(!q) return;
+  document.getElementById('q-inp').value='';
+  document.getElementById('q-inp').style.height='auto';
+  submitQ(q, false);
+}
+async function submitQ(question, fromAudio){
+  if(S.loading) return;
+  if(!S.apiKey){openWizard();return;}
+  S.loading=true;
+  setStatus('thinking');
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('send-btn').disabled=true;
+
+  const id=++S.histId;
+  S.history.unshift({id,question,mode:S.mode,answer:'',fromAudio});
+  renderHist(id);
+
+  const typ=document.createElement('div');
+  typ.className='typing-card';typ.id='typing-'+id;
+  typ.innerHTML=`<div class="dots"><span></span><span></span><span></span></div><span class="typ-txt">Thinking with ${S.provider==='groq'?S.model.split('-').slice(0,3).join('-'):'Gemini'}…</span>`;
+  document.getElementById('feed').appendChild(typ);
+  scrollFeed();
+
+  try{
+    const answer = S.provider==='groq' ? await callGroq(question) : await callGemini(question);
+    S.history[0].answer=answer;
+    document.getElementById('typing-'+id)?.remove();
+    renderCard(id,question,answer,fromAudio);
+    if((S.mode==='coding'||S.mode==='devops')&&document.getElementById('chk-autocode').checked){
+      extractCode(answer);
+    }
+    if(S.pipActive) drawPiPCanvas(question,mdToPlain(answer),S.mode);
+    notify('Answer ready: '+question.substring(0,50));
+  }catch(e){
+    document.getElementById('typing-'+id)?.remove();
+    toast('Error: '+e.message,'err');
+  }
+  S.loading=false;
+  document.getElementById('send-btn').disabled=false;
+  setStatus('ready');
+  scrollFeed();
+}
+
+// ══════════════════════════════════════ RENDER CARD ══════
+function renderCard(id, q, ans, fromAudio){
+  const card=document.createElement('div');
+  card.className='qa-card';card.id='qa-'+id;
+  card.innerHTML=`
+    <div class="qa-q-row">
+      <span class="qa-type ${S.mode}">${S.mode.toUpperCase()}</span>
+      <span class="qa-q-text">${esc(q)}</span>
+      ${fromAudio?'<span class="qa-from-mic">🎙AUTO</span>':''}
+    </div>
+    <div class="qa-body"><div class="ans-content">${mdRender(ans)}</div></div>
+    <div class="qa-footer">
+      <span class="qa-meta">${new Date().toLocaleTimeString()} · ${S.sty}</span>
+      <div class="qa-acts">
+        <button class="act-btn" onclick="copyAns(${id},this)">📋 Copy</button>
+        <button class="act-btn" onclick="toCode(${id})">💻 Code</button>
+        <button class="act-btn" onclick="regen('${esc(q).replace(/'/g,"\\'")}')">↺ Retry</button>
+      </div>
+    </div>`;
+  document.getElementById('feed').appendChild(card);
+}
+
+// ══════════════════════════════════════ CODE PANEL ══════
+function extractCode(answer){
+  const rx=/```(\w+)?\n?([\s\S]*?)```/g;
+  let m, best='', bestLang='python';
+  while((m=rx.exec(answer))!==null){
+    if(m[2].length>best.length){ best=m[2].trim(); if(m[1]) bestLang=m[1]; }
+  }
+  if(!best) return;
+  const lmap={python:'python',py:'python',js:'javascript',javascript:'javascript',ts:'javascript',typescript:'javascript',java:'text/x-java',cpp:'text/x-c++src','c++':'text/x-c++src',c:'text/x-csrc',go:'text/x-go',bash:'shell',sh:'shell',shell:'shell',yaml:'yaml',yml:'yaml',sql:'sql'};
+  const mode=lmap[bestLang.toLowerCase()]||'python';
+  editor.setValue(best);
+  editor.setOption('mode',mode);
+  const sel=document.getElementById('lang-sel');
+  if([...sel.options].some(o=>o.value===mode)) sel.value=mode;
+  extractComplexity(answer);
+  // Switch to code tab
+  document.querySelectorAll('.cp-tab').forEach(t=>{t.classList.remove('active');if(t.dataset.panel==='code')t.classList.add('active');});
+  document.getElementById('panel-code').style.display='';
+  document.getElementById('panel-explain').style.display='none';
+  document.getElementById('panel-complexity').style.display='none';
+}
+function toCode(id){
+  const h=S.history.find(x=>x.id===id);
+  if(h?.answer) extractCode(h.answer);
+}
+function extractComplexity(text){
+  const tRx=/time.{0,30}?O\(([^)]+)\)|O\(([^)]+)\).{0,30}?time/i;
+  const sRx=/space.{0,30}?O\(([^)]+)\)|O\(([^)]+)\).{0,30}?space/i;
+  const tm=text.match(tRx), sm=text.match(sRx);
+  const tv=tm?(tm[1]||tm[2]):'—', sv=sm?(sm[1]||sm[2]):'—';
+  const cls=v=>{ const n=v.toLowerCase(); if(n==='1'||n==='log n'||n==='log(n)') return 'good'; if(n.includes('n log')||n==='n') return 'ok'; return 'bad'; };
+  document.getElementById('cx-time').textContent=tv==='—'?'—':'O('+tv+')';
+  document.getElementById('cx-time').className='cx-v '+(tv==='—'?'':cls(tv));
+  document.getElementById('cx-space').textContent=sv==='—'?'—':'O('+sv+')';
+  document.getElementById('cx-space').className='cx-v '+(sv==='—'?'':cls(sv));
+  const dm=text.match(/\b(easy|medium|hard)\b/i);
+  const dv=document.getElementById('cx-diff');
+  if(dm){ dv.textContent=dm[1].charAt(0).toUpperCase()+dm[1].slice(1).toLowerCase(); dv.className='cx-v '+(dm[1].toLowerCase()==='easy'?'good':dm[1].toLowerCase()==='medium'?'ok':'bad'); }
+  else { dv.textContent='—'; dv.className='cx-v'; }
+  // Extract explanation
+  const lines=text.split('\n').filter(l=>l.trim()&&!l.startsWith('```')&&!l.startsWith('#')).slice(0,5).join(' ');
+  document.getElementById('exp-content').innerHTML='<p>'+esc(lines.replace(/[*`]/g,'').substring(0,500))+'</p>';
+  document.getElementById('cx-notes').textContent=`Time: O(${tv}) · Space: O(${sv})${dm?' · '+dm[1]+' difficulty':''}`;
+}
+function switchPanel(tab){
+  document.querySelectorAll('.cp-tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  ['code','explain','complexity'].forEach(p=>{
+    document.getElementById('panel-'+p).style.display=tab.dataset.panel===p?'':p==='code'?'none':'none';
+  });
+  if(tab.dataset.panel==='code') document.getElementById('panel-code').style.display='';
+  else if(tab.dataset.panel==='explain') document.getElementById('panel-explain').style.display='flex';
+  else document.getElementById('panel-complexity').style.display='block';
+}
+function changeLang(){ editor.setOption('mode',document.getElementById('lang-sel').value); }
+function copyCode(){ navigator.clipboard.writeText(editor.getValue()).then(()=>toast('Code copied!','ok')); }
+function clearCode(){ editor.setValue('# Code will appear here when you ask a coding question\n'); document.getElementById('cx-time').textContent='—'; document.getElementById('cx-space').textContent='—'; document.getElementById('cx-diff').textContent='—'; }
+
+// ══════════════════════════════════════ HISTORY ══════
+function renderHist(activeId){
+  const list=document.getElementById('hist-list');
+  if(!S.history.length){ list.innerHTML='<div class="no-hist">No questions yet</div>'; return; }
+  list.innerHTML=S.history.slice(0,30).map(h=>`
+    <div class="hist-item${h.id===activeId?' active':''}" onclick="scrollToCard(${h.id})" title="${esc(h.question)}">
+      ${h.fromAudio?'🎙 ':''}${esc(h.question.substring(0,44))}${h.question.length>44?'…':''}
+    </div>`).join('');
+}
+function scrollToCard(id){ document.getElementById('qa-'+id)?.scrollIntoView({behavior:'smooth',block:'start'}); }
+function clearHistory(){ S.history=[]; renderHist(null); }
+function clearAll(){
+  if(!confirm('Clear everything?')) return;
+  S.history=[];
+  document.getElementById('feed').innerHTML='';
+  document.getElementById('welcome').style.display='';
+  document.getElementById('feed').appendChild(document.getElementById('welcome'));
+  renderHist(null); clearCode(); toast('Cleared','ok');
+}
+
+// ══════════════════════════════════════ UTILS ══════
+function initEditor(){
+  if(editor) return;
+  editor=CodeMirror(document.getElementById('panel-code'),{
+    value:'# Code will appear here when you ask a coding question\n',
+    mode:'python',theme:'dracula',lineNumbers:true,
+    autoCloseBrackets:true,tabSize:4,indentWithTabs:false,lineWrapping:false
+  });
+}
+function setBtn(id,cls,icon,label,sub){
+  const btn=document.getElementById(id);
+  btn.className='ctrl-btn'+(cls?' '+cls:'');
+  btn.innerHTML=`<span class="ci">${icon}</span><div><div>${label}</div><div class="cs">${sub}</div></div>`;
+}
+function setAudioBar(type,label,text,src){
+  const cls={off:'off',listening:'listening',sys:'sys',processing:'processing'}[type]||'off';
+  document.getElementById('ab-label').className='ab-label '+cls;
+  document.getElementById('ab-label').textContent='● '+label;
+  document.getElementById('ab-text').textContent=text;
+  document.getElementById('ab-source').textContent=src?'source: '+src:'';
+  document.getElementById('audio-bar').classList.toggle('active',type!=='off');
+}
+function animWave(on){
+  const bars=document.querySelectorAll('.wv-bar');
+  if(on){
+    const cls=['a1','a2','a3','a4','a5'];
+    bars.forEach((b,i)=>b.classList.add(cls[i]||'a1'));
+  } else {
+    bars.forEach(b=>b.className='wv-bar');
+  }
+}
+function flashBar(){
+  document.getElementById('audio-bar').style.background='rgba(0,245,160,0.08)';
+  setTimeout(()=>document.getElementById('audio-bar').style.background='',400);
+}
+function setStatus(s){
+  const dot=document.getElementById('status-dot');
+  if(!dot) return;
+}
+function scrollFeed(){ const f=document.getElementById('feed'); f.scrollTop=f.scrollHeight; }
+async function copyAns(id,btn){
+  const h=S.history.find(x=>x.id===id);
+  if(!h?.answer) return;
+  await navigator.clipboard.writeText(h.answer);
+  btn.textContent='✓ Copied';btn.classList.add('ok');
+  setTimeout(()=>{btn.textContent='📋 Copy';btn.classList.remove('ok');},2000);
+}
+function regen(q){ document.getElementById('q-inp').value=q; ask(); }
+function notify(msg){
+  if(Notification.permission==='granted') new Notification('DevCopilot',{body:msg,silent:true});
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function mdToPlain(t){ return t.replace(/<[^>]+>/g,'').replace(/[#*`]/g,'').trim(); }
+function mdRender(text){
+  text=text.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  return text
+    .replace(/```(\w+)?\n?([\s\S]*?)```/g,(_,lang,code)=>`<pre><code>${esc(code.trim())}</code></pre>`)
+    .replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g,'<em>$1</em>')
+    .replace(/^#{1,4} (.+)$/gm,'<h4>$1</h4>')
+    .replace(/^> (.+)$/gm,'<blockquote>$1</blockquote>')
+    .replace(/^[-•] (.+)$/gm,'<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>[\s\S]+?<\/li>)/g,'<ul>$1</ul>')
+    .replace(/\n{2,}/g,'</p><p>')
+    .replace(/\n/g,'<br>')
+    .replace(/^(?!<[hupb])(.+)$/gm,'<p>$1</p>')
+    .replace(/<p><\/p>/g,'');
+}
+function toast(msg,type='info'){
+  const t=document.createElement('div');
+  t.className='toast '+type; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),4500);
+}
+
+// ══════════════════════════════════════ RESTORE SESSION ══════
+(function restoreSession(){
+  const k=localStorage.getItem('dc_key');
+  if(k){
+    S.apiKey=k;
+    S.provider=localStorage.getItem('dc_prov')||'groq';
+    S.model=localStorage.getItem('dc_model')||'deepseek-r1-distill-llama-70b';
+    // Skip wizard entirely — go straight to app
+    document.getElementById('wizard').style.display='none';
+    document.getElementById('app').classList.add('show');
+    setTimeout(()=>{ initEditor(); updateProvBadge(); showKeySavedPill(); },100);
+  }
+})();
+</script>
+</body>
+</html>
